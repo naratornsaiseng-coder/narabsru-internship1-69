@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แผนนิเทศ ผศ.นราธร สายเส็ง | ภาค 1/2569</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; font-size: 15px; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #1a3a5c 0%, #2d6a9f 100%);
+    color: white; padding: 22px 32px; display: flex; align-items: center; gap: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .header-icon { font-size: 42px; }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 3px; }
+  .header-badge {
+    margin-left: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px; padding: 6px 16px; font-size: 13px; text-align: center;
+  }
+
+  /* SUMMARY CARDS */
+  .summary-row {
+    display: flex; gap: 16px; padding: 20px 24px 8px; flex-wrap: wrap;
+  }
+  .sum-card {
+    flex: 1; min-width: 200px; background: white; border-radius: 12px;
+    padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border-left: 5px solid; display: flex; flex-direction: column; gap: 4px;
+  }
+  .sum-card .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; opacity: .7; }
+  .sum-card .num { font-size: 32px; font-weight: 800; line-height: 1; }
+  .sum-card .sub { font-size: 12px; opacity: .75; }
+  .sum-card .tag { display: inline-block; margin-top: 6px; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+
+  .s1 { border-color: #e53e3e; }
+  .s1 .num { color: #e53e3e; }
+  .s1 .tag { background: #fff5f5; color: #e53e3e; }
+  .s2 { border-color: #dd6b20; }
+  .s2 .num { color: #dd6b20; }
+  .s2 .tag { background: #fffaf0; color: #dd6b20; }
+  .s3 { border-color: #2b6cb0; }
+  .s3 .num { color: #2b6cb0; }
+  .s3 .tag { background: #ebf8ff; color: #2b6cb0; }
+  .s4 { border-color: #276749; }
+  .s4 .num { color: #276749; }
+  .s4 .tag { background: #f0fff4; color: #276749; }
+
+  /* MAIN LAYOUT */
+  .main { display: flex; gap: 16px; padding: 12px 24px 24px; flex-wrap: wrap; }
+  .left-col { flex: 1.4; min-width: 320px; display: flex; flex-direction: column; gap: 16px; }
+  .right-col { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* SECTION CARDS */
+  .section-card {
+    background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 14px 18px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .section-header .ico { font-size: 18px; }
+
+  /* TABS */
+  .tabs { display: flex; border-bottom: 2px solid #e2e8f0; background: #f7fafc; }
+  .tab {
+    padding: 10px 16px; cursor: pointer; font-size: 13px; font-weight: 600; color: #718096;
+    border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s; user-select: none;
+  }
+  .tab.active { color: #2b6cb0; border-bottom-color: #2b6cb0; background: white; }
+  .tab:hover:not(.active) { color: #4a5568; background: #edf2f7; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* STUDENT TABLE */
+  .student-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .student-table th {
+    background: #edf2f7; padding: 9px 10px; text-align: left; font-weight: 700; font-size: 12px;
+    color: #4a5568; white-space: nowrap;
+  }
+  .student-table td { padding: 8px 10px; border-bottom: 1px solid #f0f4f8; vertical-align: middle; }
+  .student-table tr:last-child td { border-bottom: none; }
+  .student-table tr:hover td { background: #f7fafc; }
+
+  .school-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-sp { background: #fff5f5; color: #c53030; }   /* สมุทรปราการ */
+  .badge-bk { background: #ebf8ff; color: #2c5282; }   /* กรุงเทพ */
+
+  .stage-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .st-observe { background: #fffbeb; color: #b7791f; }
+  .st-trial   { background: #fef3c7; color: #92400e; }
+  .st-full    { background: #ebf8ff; color: #1a365d; }
+
+  .phone { color: #2d6a9f; font-size: 12px; white-space: nowrap; }
+  .code { font-family: monospace; font-size: 12px; color: #553c9a; }
+
+  .tbl-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; }
+  .tbl-wrap::-webkit-scrollbar { width: 5px; height: 5px; }
+  .tbl-wrap::-webkit-scrollbar-track { background: #f0f4f8; }
+  .tbl-wrap::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 3px; }
+
+  /* SCHOOL GROUPS */
+  .school-group { padding: 12px 16px; border-bottom: 1px solid #f0f4f8; }
+  .school-group:last-child { border-bottom: none; }
+  .school-name { font-weight: 700; font-size: 13px; color: #1a202c; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .school-name .map-link { font-size: 11px; color: #2d6a9f; text-decoration: none; font-weight: 600; }
+  .student-pill { display: inline-flex; align-items: center; gap: 5px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 20px; padding: 3px 10px; margin: 2px; font-size: 12px; }
+  .student-pill .st-name { color: #2d3748; }
+  .dist-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; }
+
+  /* CALENDAR / TIMELINE */
+  .cal-section { padding: 14px 16px; }
+  .cal-title { font-weight: 700; font-size: 13px; color: #2d3748; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .timeline { position: relative; padding-left: 22px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
+  .tl-item { position: relative; margin-bottom: 14px; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -17px; top: 5px;
+    width: 10px; height: 10px; border-radius: 50%; border: 2px solid white;
+    box-shadow: 0 0 0 2px currentColor;
+  }
+  .tl-date { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .tl-desc { font-size: 12px; color: #4a5568; line-height: 1.4; }
+  .tl-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 8px; margin-top: 3px; }
+
+  /* PAST = grey, CURRENT = green, FUTURE = blue */
+  .tl-past { color: #718096; }
+  .tl-past::before { background: #a0aec0; }
+  .tl-current { color: #276749; }
+  .tl-current::before { background: #38a169; }
+  .tl-future { color: #2b6cb0; }
+  .tl-future::before { background: #4299e1; }
+  .tl-warn { color: #c05621; }
+  .tl-warn::before { background: #ed8936; }
+
+  .now-marker { background: #f0fff4; border: 1px solid #9ae6b4; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #276749; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* MAP */
+  #map { height: 420px; border-radius: 0 0 12px 12px; }
+
+  /* DISTANCE TABLE */
+  .dist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .dist-table th { background: #f7fafc; padding: 7px 10px; text-align: left; font-weight: 700; color: #4a5568; }
+  .dist-table td { padding: 7px 10px; border-bottom: 1px solid #f0f4f8; }
+  .dist-bar { height: 6px; border-radius: 3px; margin-top: 3px; }
+  .far { background: #fc8181; }
+  .med { background: #f6ad55; }
+  .near { background: #68d391; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid #f0f4f8; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #4a5568; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .main { flex-direction: column; }
+    .summary-row { padding: 12px; }
+    .main { padding: 8px; }
+  }
+
+  .count-chip { display: inline-block; background: #2b6cb0; color: white; border-radius: 20px; padding: 1px 8px; font-size: 11px; font-weight: 700; margin-left: 4px; }
+
+  .visit-count { font-size: 11px; background: #e9d8fd; color: #553c9a; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+
+  .alert-box { background: #fffbeb; border: 1px solid #f6e05e; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #744210; margin: 12px 16px; }
+  .alert-box strong { color: #b7791f; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-icon">🎓</div>
+  <div>
+    <h1>แผนการนิเทศนักศึกษาฝึกประสบการณ์วิชาชีพ</h1>
+    <p>ผู้ช่วยศาสตราจารย์นราธร สายเส็ง &nbsp;|&nbsp; สาขาวิชาสังคมศึกษา &nbsp;|&nbsp; ภาคเรียนที่ 1/2569</p>
+  </div>
+  <div class="header-badge">
+    📅 วันนี้<br><strong id="today-display">25 พ.ค. 2569</strong>
+  </div>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="summary-row">
+  <div class="sum-card s1">
+    <div class="label">🔴 สังเกตการสอน</div>
+    <div class="num">10</div>
+    <div class="sub">รหัส 68 · ED01204</div>
+    <div class="tag">18 พ.ค. – 9 มิ.ย. 2569</div>
+    <div class="sub" style="margin-top:4px">นิเทศ <strong>2 ครั้ง</strong> · 5 โรงเรียน</div>
+  </div>
+  <div class="sum-card s2">
+    <div class="label">🟠 ทดลองสอน</div>
+    <div class="num">8</div>
+    <div class="sub">รหัส 67 · ED01304</div>
+    <div class="tag">10 – 30 มิ.ย. 2569</div>
+    <div class="sub" style="margin-top:4px">นิเทศ <strong>2 ครั้ง</strong> · 4 โรงเรียน</div>
+  </div>
+  <div class="sum-card s3">
+    <div class="label">🔵 เต็มรูป 1</div>
+    <div class="num">9</div>
+    <div class="sub">รหัส 66 · 1190401</div>
+    <div class="tag">18 พ.ค. – 9 ต.ค. 2569</div>
+    <div class="sub" style="margin-top:4px">สอบสอน <strong>1 ครั้ง</strong> + สัมมนา 2 ครั้ง · 5 โรงเรียน</div>
+  </div>
+  <div class="sum-card s4">
+    <div class="label">✅ รวมทั้งหมด</div>
+    <div class="num">27</div>
+    <div class="sub">นักศึกษาทั้งหมดในความดูแล</div>
+    <div class="tag">6 โรงเรียน · 2 จังหวัด</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- LEFT COL -->
+  <div class="left-col">
+
+    <!-- STUDENT TABS -->
+    <div class="section-card">
+      <div class="section-header">
+        <span class="ico">👨‍🎓</span> รายชื่อนักศึกษาที่ฉันนิเทศ — จำแนกตามขั้น
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('t1',this)">🔴 สังเกตการสอน <span class="count-chip">10</span></div>
+        <div class="tab" onclick="switchTab('t2',this)">🟠 ทดลองสอน <span class="count-chip">8</span></div>
+        <div class="tab" onclick="switchTab('t3',this)">🔵 เต็มรูป 1 <span class="count-chip">9</span></div>
+      </div>
+
+      <!-- TAB 1: สังเกตการสอน -->
+      <div id="t1" class="tab-content active">
+        <div class="alert-box">
+          <strong>📌 ขั้น: สังเกตการสอน (ED01204)</strong> · รหัส 68 · ปฏิบัติงาน 18–22 พ.ค. 69 &nbsp;|&nbsp;
+          นิเทศครั้งที่ 1: <strong>25 พ.ค.–5 มิ.ย.</strong> &nbsp;|&nbsp; นิเทศครั้งที่ 2: <strong>4–9 มิ.ย.</strong> &nbsp;|&nbsp; สิ้นสุด <strong>9 มิ.ย. 2569</strong>
+        </div>
+        <div class="tbl-wrap">
+          <table class="student-table">
+            <thead><tr>
+              <th>#</th><th>ชื่อ–นามสกุล</th><th>รหัส นศ.</th><th>เบอร์โทร</th><th>โรงเรียน</th><th>จ.</th>
+            </tr></thead>
+            <tbody>
+              <tr><td>1</td><td>นาย ธวีชัย สิบรัมย์</td><td class="code">6821126038</td><td class="phone">📞 099-354-7774</td><td>ร.ร.ราชประชาสมาสัย (ม.)</td><td><span class="school-badge badge-sp">สปก.</span></td></tr>
+              <tr><td>2</td><td>นาย อติกานต์ หัวแหลม</td><td class="code">6821126087</td><td class="phone">📞 062-925-6914</td><td>ร.ร.ราชประชาสมาสัย (ม.)</td><td><span class="school-badge badge-sp">สปก.</span></td></tr>
+              <tr><td>3</td><td>นางสาว ภัคพร อภัยโส</td><td class="code">6821126009</td><td class="phone">📞 094-243-4312</td><td>ร.ร.วัดนางนอง (พิพัฒน์)</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>4</td><td>นางสาว สุชานันท์ มังคละแสน</td><td class="code">6821126025</td><td class="phone">📞 084-215-0961</td><td>ร.ร.วัดนางนอง (พิพัฒน์)</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>5</td><td>นาย อติวัฒน์ โคตรศรี</td><td class="code">6821126041</td><td class="phone">📞 092-953-9140</td><td>ร.ร.วัดราชโอรส</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>6</td><td>นางสาว กิตติยา นาธงชัย</td><td class="code">6821126047</td><td class="phone">📞 098-876-6220</td><td>ร.ร.วัดราชโอรส</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>7</td><td>นางสาว เนตรดาว ดวงสิม</td><td class="code">6821126013</td><td class="phone">📞 099-093-8669</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>8</td><td>นางสาว เยาวลักษณ์ ดวงเนตร</td><td class="code">6821126005</td><td class="phone">📞 082-881-1308</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>9</td><td>นางสาว ศุภสิริ เข็มทอง</td><td class="code">6821126076</td><td class="phone">📞 098-887-9011</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>10</td><td>นางสาว นูรูซูฮาดา ยะนายาเน็ง</td><td class="code">6821126091</td><td class="phone">📞 098-704-1367</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: ทดลองสอน -->
+      <div id="t2" class="tab-content">
+        <div class="alert-box" style="background:#fff7ed;border-color:#fed7aa;color:#7c2d12">
+          <strong>📌 ขั้น: ทดลองสอน (ED01304)</strong> · รหัส 67 · ปฏิบัติงาน 10–30 มิ.ย. 69 &nbsp;|&nbsp;
+          นิเทศครั้งที่ 1: <strong>15–26 มิ.ย.</strong> &nbsp;|&nbsp; นิเทศครั้งที่ 2: <strong>24–30 มิ.ย.</strong> &nbsp;|&nbsp; สิ้นสุด <strong>30 มิ.ย. 2569</strong>
+        </div>
+        <div class="tbl-wrap">
+          <table class="student-table">
+            <thead><tr>
+              <th>#</th><th>ชื่อ–นามสกุล</th><th>รหัส นศ.</th><th>เบอร์โทร</th><th>โรงเรียน</th><th>จ.</th>
+            </tr></thead>
+            <tbody>
+              <tr><td>1</td><td>นาย นิธินาถ ปิณฑรัตนวิบูลย์</td><td class="code">6721126012</td><td class="phone">📞 065-094-6614</td><td>ร.ร.ราชประชาสมาสัย (ม.)</td><td><span class="school-badge badge-sp">สปก.</span></td></tr>
+              <tr><td>2</td><td>นาย พีรพล แก้วลอดหล้า</td><td class="code">6721126003</td><td class="phone">📞 080-914-0860</td><td>ร.ร.วัดราชโอรส</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>3</td><td>นาย อัครเดช ห้องคลิ้ง</td><td class="code">6721126008</td><td class="phone">📞 081-303-1489</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>4</td><td>นาย กฤติพงษ์ สบายใจ</td><td class="code">6721126072</td><td class="phone">📞 063-974-9423</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>5</td><td>นางสาว ชุณหกาญจน์ จันทร์เขียว</td><td class="code">6721126035</td><td class="phone">📞 063-168-2656</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>6</td><td>นาย อดิศร สุขธรรมรัตน์</td><td class="code">6721126092</td><td class="phone">📞 080-603-7252</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>7</td><td>นาย นพดล สำราญทรัพย์</td><td class="code">6721126042</td><td class="phone">📞 061-769-3144</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>8</td><td>นาย สุกฤษฏิ์ นวลโสภา</td><td class="code">6721126059</td><td class="phone">📞 081-253-5897</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: เต็มรูป 1 -->
+      <div id="t3" class="tab-content">
+        <div class="alert-box" style="background:#ebf8ff;border-color:#90cdf4;color:#1a365d">
+          <strong>📌 ขั้น: เต็มรูป 1 (1190401)</strong> · รหัส 66 · เตรียมการ 18 พ.ค.–30 มิ.ย. / ปฏิบัติจริง 1 ก.ค.–9 ต.ค. 69 &nbsp;|&nbsp;
+          สัมมนา: <strong>26 มิ.ย. + 24 ก.ค.</strong> &nbsp;|&nbsp; สอบสอน: <strong>1 ก.ค.–30 ส.ค.</strong> &nbsp;|&nbsp; สิ้นสุด <strong>9 ต.ค. 2569</strong>
+        </div>
+        <div class="tbl-wrap">
+          <table class="student-table">
+            <thead><tr>
+              <th>#</th><th>ชื่อ–นามสกุล</th><th>รหัส นศ.</th><th>เบอร์โทร</th><th>โรงเรียน</th><th>จ.</th>
+            </tr></thead>
+            <tbody>
+              <tr><td>1</td><td>นาย ปวรุตม์ ช้างมณี</td><td class="code">6621126025</td><td class="phone">📞 065-760-6438</td><td>ร.ร.ราชประชาสมาสัย (ม.)</td><td><span class="school-badge badge-sp">สปก.</span></td></tr>
+              <tr><td>2</td><td>นางสาว วันวิสา สว่างภพ</td><td class="code">6621126035</td><td class="phone">📞 095-392-9667</td><td>ร.ร.วัดราชโอรส</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>3</td><td>นาย อภัชญา เก็บเงิน</td><td class="code">6621126084</td><td class="phone">📞 098-260-0312</td><td>ร.ร.วัดราชโอรส</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>4</td><td>นางสาว วัชราภร คำสุขศรี</td><td class="code">6621126004</td><td class="phone">📞 095-780-1973</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>5</td><td>นางสาว ชลดา พงศาปาน</td><td class="code">6621126009</td><td class="phone">📞 062-063-9700</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>6</td><td>นาย พีรพัฒน์ พรมนัส</td><td class="code">6621126027</td><td class="phone">📞 098-158-7897</td><td>ร.ร.บางมดวิทยาฯ</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>7</td><td>นาย ปณิธิ แสงจักร์</td><td class="code">6621126051</td><td class="phone">📞 092-567-3754</td><td>ร.ร.วัดอินทาราม</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>8</td><td>นางสาว พรพรรณ แสนบุญศรี</td><td class="code">6621126057</td><td class="phone">📞 094-683-2011</td><td>ร.ร.วัดใหม่ยายนุ้ย</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+              <tr><td>9</td><td>นางสาว พีรนันท์ สุคนธ์</td><td class="code">6621126059</td><td class="phone">📞 093-397-2116</td><td>ร.ร.วัดใหม่ยายนุ้ย</td><td><span class="school-badge badge-bk">กทม.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHOOL GROUPS -->
+    <div class="section-card">
+      <div class="section-header"><span class="ico">🏫</span> โรงเรียนที่ต้องไปนิเทศ (จัดกลุ่มตามโรงเรียน)</div>
+      <div>
+        <!-- School 1 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.ราชประชาสมาสัย (ฝ่ายมัธยม) รัชดาภิเษก &nbsp;<span class="school-badge badge-sp">สมุทรปราการ</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนราชประชาสมาสัยฝ่ายมัธยม+สมุทรปราการ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">ธวีชัย สิบรัมย์</span></span>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">อติกานต์ หัวแหลม</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">นิธินาถ ปิณฑรัตนวิบูลย์</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">ปวรุตม์ ช้างมณี</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 4 คน · 3 ขั้น &nbsp;|&nbsp; 🚗 ระยะทางประมาณ ~15–17 กม. จาก มรภ.บ้านสมเด็จฯ &nbsp;<span style="background:#fed7d7;color:#c53030;padding:2px 8px;border-radius:8px;font-weight:700">ไกลที่สุด</span></div>
+        </div>
+
+        <!-- School 2 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.วัดนางนอง (พิพัฒน์) &nbsp;<span class="school-badge badge-bk">กรุงเทพมหานคร</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนวัดนางนอง+กรุงเทพ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">ภัคพร อภัยโส</span></span>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">สุชานันท์ มังคละแสน</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 2 คน · 1 ขั้น &nbsp;|&nbsp; 🚗 ระยะทางประมาณ ~3 กม. &nbsp;<span style="background:#c6f6d5;color:#276749;padding:2px 8px;border-radius:8px;font-weight:700">ใกล้มาก</span></div>
+        </div>
+
+        <!-- School 3 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.วัดราชโอรส &nbsp;<span class="school-badge badge-bk">กรุงเทพมหานคร</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนวัดราชโอรส+กรุงเทพ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">อติวัฒน์ โคตรศรี</span></span>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">กิตติยา นาธงชัย</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">พีรพล แก้วลอดหล้า</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">วันวิสา สว่างภพ</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">อภัชญา เก็บเงิน</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 5 คน · 3 ขั้น &nbsp;|&nbsp; 🚗 ระยะทางประมาณ ~2 กม. &nbsp;<span style="background:#c6f6d5;color:#276749;padding:2px 8px;border-radius:8px;font-weight:700">ใกล้มาก</span></div>
+        </div>
+
+        <!-- School 4 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.บางมดวิทยา สีสุกหวาดจวนอุปถัมภ์ &nbsp;<span class="school-badge badge-bk">กรุงเทพมหานคร</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนบางมดวิทยา+กรุงเทพ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">เนตรดาว ดวงสิม</span></span>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">เยาวลักษณ์ ดวงเนตร</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">อัครเดช ห้องคลิ้ง</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">กฤติพงษ์ สบายใจ</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">ชุณหกาญจน์ จันทร์เขียว</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">วัชราภร คำสุขศรี</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">ชลดา พงศาปาน</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">พีรพัฒน์ พรมนัส</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 8 คน · 3 ขั้น (มากที่สุด) &nbsp;|&nbsp; 🚗 ~7 กม. &nbsp;<span style="background:#fefcbf;color:#744210;padding:2px 8px;border-radius:8px;font-weight:700">ปานกลาง</span></div>
+        </div>
+
+        <!-- School 5 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.วัดอินทาราม &nbsp;<span class="school-badge badge-bk">กรุงเทพมหานคร</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนวัดอินทาราม+กรุงเทพ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">ศุภสิริ เข็มทอง</span></span>
+            <span class="student-pill"><span class="stage-badge st-observe">สังเกต</span><span class="st-name">นูรูซูฮาดา ยะนายาเน็ง</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">อดิศร สุขธรรมรัตน์</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">นพดล สำราญทรัพย์</span></span>
+            <span class="student-pill"><span class="stage-badge st-trial">ทดลอง</span><span class="st-name">สุกฤษฏิ์ นวลโสภา</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">ปณิธิ แสงจักร์</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 6 คน · 3 ขั้น &nbsp;|&nbsp; 🚗 ~1 กม. &nbsp;<span style="background:#c6f6d5;color:#276749;padding:2px 8px;border-radius:8px;font-weight:700">ใกล้ที่สุด</span></div>
+        </div>
+
+        <!-- School 6 -->
+        <div class="school-group">
+          <div class="school-name">
+            📍 ร.ร.วัดใหม่ยายนุ้ย &nbsp;<span class="school-badge badge-bk">กรุงเทพมหานคร</span>
+            <a class="map-link" href="https://maps.google.com/?q=โรงเรียนวัดใหม่ยายนุ้ย+กรุงเทพ" target="_blank">🗺 เปิดแผนที่</a>
+          </div>
+          <div>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">พรพรรณ แสนบุญศรี</span></span>
+            <span class="student-pill"><span class="stage-badge st-full">เต็มรูป</span><span class="st-name">พีรนันท์ สุคนธ์</span></span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:#718096">👥 2 คน · 1 ขั้น &nbsp;|&nbsp; 🚗 ~5 กม. &nbsp;<span style="background:#fefcbf;color:#744210;padding:2px 8px;border-radius:8px;font-weight:700">ปานกลาง</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /left-col -->
+
+  <!-- RIGHT COL -->
+  <div class="right-col">
+
+    <!-- MAP -->
+    <div class="section-card">
+      <div class="section-header"><span class="ico">🗺</span> แผนที่ปักหมุดโรงเรียน vs มหาวิทยาลัย</div>
+      <div id="map"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1a3a5c"></div> มรภ.บ้านสมเด็จฯ (มหาวิทยาลัย)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e53e3e"></div> โรงเรียน (กทม.)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#d69e2e"></div> โรงเรียน (สมุทรปราการ)</div>
+      </div>
+    </div>
+
+    <!-- DISTANCE TABLE -->
+    <div class="section-card">
+      <div class="section-header"><span class="ico">📏</span> ระยะทางจากมหาวิทยาลัย (เรียงใกล้→ไกล)</div>
+      <div style="padding:12px 16px">
+        <table class="dist-table">
+          <thead><tr><th>โรงเรียน</th><th>ระยะ</th><th>ระดับ</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>ร.ร.วัดอินทาราม</td>
+              <td>~1 กม.</td>
+              <td><div class="dist-bar near" style="width:10%"></div><span style="color:#276749;font-weight:700;font-size:11px">ใกล้มาก</span></td>
+            </tr>
+            <tr>
+              <td>ร.ร.วัดราชโอรส</td>
+              <td>~2 กม.</td>
+              <td><div class="dist-bar near" style="width:20%"></div><span style="color:#276749;font-weight:700;font-size:11px">ใกล้</span></td>
+            </tr>
+            <tr>
+              <td>ร.ร.วัดนางนอง</td>
+              <td>~3 กม.</td>
+              <td><div class="dist-bar near" style="width:30%"></div><span style="color:#276749;font-weight:700;font-size:11px">ใกล้</span></td>
+            </tr>
+            <tr>
+              <td>ร.ร.วัดใหม่ยายนุ้ย</td>
+              <td>~5 กม.</td>
+              <td><div class="dist-bar med" style="width:50%"></div><span style="color:#c05621;font-weight:700;font-size:11px">ปานกลาง</span></td>
+            </tr>
+            <tr>
+              <td>ร.ร.บางมดวิทยาฯ</td>
+              <td>~7 กม.</td>
+              <td><div class="dist-bar med" style="width:65%"></div><span style="color:#c05621;font-weight:700;font-size:11px">ปานกลาง</span></td>
+            </tr>
+            <tr>
+              <td>ร.ร.ราชประชาสมาสัย</td>
+              <td>~16 กม.</td>
+              <td><div class="dist-bar far" style="width:100%"></div><span style="color:#c53030;font-weight:700;font-size:11px">ไกล (ต่างจังหวัด)</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;padding:8px 12px;background:#fffbeb;border-radius:8px;font-size:11px;color:#744210">
+          💡 <strong>แนะนำ:</strong> วางแผนนิเทศ ร.ร.ราชประชาสมาสัย (สปก.) ไว้วันเดียวกัน เนื่องจากไกลและมี นศ. 3 ขั้น ใน รร.เดียวกัน
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDARS -->
+    <div class="section-card">
+      <div class="section-header"><span class="ico">📅</span> ปฏิทินการนิเทศ ภาค 1/2569</div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('c1',this)">🔴 สังเกต (68)</div>
+        <div class="tab" onclick="switchTab('c2',this)">🟠 ทดลอง (67)</div>
+        <div class="tab" onclick="switchTab('c3',this)">🔵 เต็มรูป (66)</div>
+      </div>
+
+      <!-- CAL 1 -->
+      <div id="c1" class="tab-content active">
+        <div class="cal-section">
+          <div class="now-marker">📍 วันนี้ 25 พ.ค. 2569 — อยู่ในช่วงนิเทศครั้งที่ 1!</div>
+          <div class="timeline">
+            <div class="tl-item tl-past">
+              <div class="tl-date">1–15 พ.ค. 2569</div>
+              <div class="tl-desc">นักศึกษาเข้ารายงานตัว + รับการปฐมนิเทศจากสถานศึกษา</div>
+              <div class="tl-tag" style="background:#e2e8f0;color:#4a5568">✅ ผ่านแล้ว</div>
+            </div>
+            <div class="tl-item tl-past">
+              <div class="tl-date">18 พ.ค. 2569</div>
+              <div class="tl-desc">รับการปฐมนิเทศออนไลน์ · นศ. ปฏิบัติงาน 18–22 พ.ค.</div>
+              <div class="tl-tag" style="background:#e2e8f0;color:#4a5568">✅ ผ่านแล้ว</div>
+            </div>
+            <div class="tl-item tl-current">
+              <div class="tl-date">25 พ.ค. – 5 มิ.ย. 2569 ⚡ กำลังดำเนินการ</div>
+              <div class="tl-desc"><strong>นิเทศครั้งที่ 1</strong> — ประเมินใน ejs<br>ครูพี่เลี้ยง + อ.นิเทศก์ + อ.วิชาชีพครู</div>
+              <div class="tl-tag" style="background:#c6f6d5;color:#276749">🔔 ดำเนินการตอนนี้!</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">4 – 9 มิ.ย. 2569</div>
+              <div class="tl-desc"><strong>นิเทศครั้งที่ 2</strong> — ประเมินในสมุดบันทึก<br>+ ผู้บริหาร รร. + ครูพี่เลี้ยง + อ.นิเทศก์</div>
+              <div class="tl-tag" style="background:#bee3f8;color:#1a365d">⏳ กำลังจะมาถึง</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">9 มิ.ย. 2569</div>
+              <div class="tl-desc">สิ้นสุดการฝึกฯ ED01204</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">19 มิ.ย. 2569</div>
+              <div class="tl-desc">โรงเรียนส่งมอบสมุดบันทึก + สมุดบัญชีลงเวลา</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">18 ก.ค. 2569</div>
+              <div class="tl-desc">สรุปผลถอดบทเรียน</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">ภ.ย. 2569</div>
+              <div class="tl-desc">อ.นิเทศก์ส่งเกรด</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAL 2 -->
+      <div id="c2" class="tab-content">
+        <div class="cal-section">
+          <div class="now-marker" style="background:#fff7ed;border-color:#fbd38d;color:#c05621">📍 วันนี้ 25 พ.ค. 2569 — รหัส 67 เตรียมทำแผนการสอน</div>
+          <div class="timeline">
+            <div class="tl-item tl-past">
+              <div class="tl-date">1–15 พ.ค. 2569</div>
+              <div class="tl-desc">นักศึกษาเข้ารายงานตัว + ปฐมนิเทศจากสถานศึกษา</div>
+              <div class="tl-tag" style="background:#e2e8f0;color:#4a5568">✅ ผ่านแล้ว</div>
+            </div>
+            <div class="tl-item tl-current">
+              <div class="tl-date">18 พ.ค. – 9 มิ.ย. 2569</div>
+              <div class="tl-desc">รหัส 67 <strong>เตรียมทำแผนและอนุมัติแผนการสอน</strong><br>เข้า รร. ตามที่ครูพี่เลี้ยงนัดหมาย (ยังไม่รับนิเทศ)</div>
+              <div class="tl-tag" style="background:#fefcbf;color:#744210">⏳ กำลังเตรียมการ</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">10 มิ.ย. 2569</div>
+              <div class="tl-desc">รับการปฐมนิเทศออนไลน์ · เริ่มปฏิบัติการสอน</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">10–30 มิ.ย. 2569</div>
+              <div class="tl-desc">ปฏิบัติการสอน 8–12 คาบ/สัปดาห์</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">15 – 26 มิ.ย. 2569</div>
+              <div class="tl-desc"><strong>นิเทศครั้งที่ 1</strong> — ประเมินใน ejs<br>ครูพี่เลี้ยง + อ.นิเทศก์ + อ.วิชาชีพครู</div>
+              <div class="tl-tag" style="background:#bee3f8;color:#1a365d">⏳ กำลังจะมาถึง</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">24 – 30 มิ.ย. 2569</div>
+              <div class="tl-desc"><strong>นิเทศครั้งที่ 2</strong> — ประเมินในสมุดบันทึก<br>+ ผู้บริหาร รร. + ครูพี่เลี้ยง + อ.นิเทศก์</div>
+              <div class="tl-tag" style="background:#bee3f8;color:#1a365d">⏳ กำลังจะมาถึง</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">30 มิ.ย. 2569</div>
+              <div class="tl-desc">สิ้นสุดการฝึกฯ ED01304</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">10 ก.ค. 2569</div>
+              <div class="tl-desc">โรงเรียนส่งมอบสมุดบันทึก + สมุดบัญชีลงเวลา</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">19 ก.ค. 2569</div>
+              <div class="tl-desc">สรุปผลถอดบทเรียน</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAL 3 -->
+      <div id="c3" class="tab-content">
+        <div class="cal-section">
+          <div class="now-marker" style="background:#ebf8ff;border-color:#90cdf4;color:#1a365d">📍 วันนี้ 25 พ.ค. 2569 — รหัส 66 เตรียมปฏิบัติการสอน</div>
+          <div class="timeline">
+            <div class="tl-item tl-past">
+              <div class="tl-date">1–15 พ.ค. 2569</div>
+              <div class="tl-desc">นักศึกษาเข้ารายงานตัว + ปฐมนิเทศจากสถานศึกษา</div>
+              <div class="tl-tag" style="background:#e2e8f0;color:#4a5568">✅ ผ่านแล้ว</div>
+            </div>
+            <div class="tl-item tl-past">
+              <div class="tl-date">18 พ.ค. 2569</div>
+              <div class="tl-desc">รับการปฐมนิเทศออนไลน์</div>
+              <div class="tl-tag" style="background:#e2e8f0;color:#4a5568">✅ ผ่านแล้ว</div>
+            </div>
+            <div class="tl-item tl-current">
+              <div class="tl-date">18 พ.ค. – 30 มิ.ย. 2569</div>
+              <div class="tl-desc">รหัส 66 เตรียมปฏิบัติการสอน (ยังไม่รับนิเทศ)<br>ลา-มาสายได้ไม่เกิน 4 วัน</div>
+              <div class="tl-tag" style="background:#fefcbf;color:#744210">⏳ เตรียมการ</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">26 มิ.ย. 2569</div>
+              <div class="tl-desc"><strong>สัมมนาครั้งที่ 1</strong></div>
+              <div class="tl-tag" style="background:#e9d8fd;color:#553c9a">📚 สัมมนา</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">1 ก.ค. – 9 ต.ค. 2569</div>
+              <div class="tl-desc">ปฏิบัติการสอนเต็มรูป (ไม่มีการขาด-ลา-มาสาย)</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">24 ก.ค. 2569</div>
+              <div class="tl-desc"><strong>สัมมนาครั้งที่ 2</strong></div>
+              <div class="tl-tag" style="background:#e9d8fd;color:#553c9a">📚 สัมมนา</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">1 ก.ค. – 30 ส.ค. 2569</div>
+              <div class="tl-desc"><strong>สอบสอน 1 ครั้ง</strong> — บันทึกในสมุดฝึก<br>ครูพี่เลี้ยง + อ.นิเทศก์ + อ.วิชาชีพครู</div>
+              <div class="tl-tag" style="background:#bee3f8;color:#1a365d">⏳ กำลังจะมาถึง</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">28 ส.ค. 2569</div>
+              <div class="tl-desc">ถอดบทเรียนสรุปผลการฝึก</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">1 – 30 ก.ย. 2569</div>
+              <div class="tl-desc"><strong>ประเมินสมรรถนะครู 1 ครั้ง</strong> — ประเมินใน ejs<br>ครูพี่เลี้ยง + อ.นิเทศก์ + อ.วิชาชีพครู</div>
+              <div class="tl-tag" style="background:#bee3f8;color:#1a365d">⏳ กำลังจะมาถึง</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">1 – 9 ต.ค. 2569</div>
+              <div class="tl-desc"><strong>ประเมินรายวิชา 1 ครั้ง</strong> — สมุดบันทึก<br>+ ผู้บริหาร รร. + ครูพี่เลี้ยง + อ.นิเทศก์</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">9 ต.ค. 2569</div>
+              <div class="tl-desc">สิ้นสุดการฝึกฯ 1190401 (รหัส 66)</div>
+            </div>
+            <div class="tl-item tl-future">
+              <div class="tl-date">19–22 ต.ค. 2569</div>
+              <div class="tl-desc">อ.นิเทศก์ส่งผลการเรียน</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /calendar card -->
+
+  </div><!-- /right-col -->
+</div><!-- /main -->
+
+<script>
+// Tab switching
+function switchTab(id, el) {
+  const parent = el.closest('.section-card') || el.parentElement.parentElement;
+  parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  parent.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  parent.querySelector('#'+id).classList.add('active');
+}
+
+// Initialize Map
+const UNIV = [13.7230, 100.4893];
+
+const map = L.map('map').setView([13.703, 100.510], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors', maxZoom: 18
+}).addTo(map);
+
+// University marker
+const univIcon = L.divIcon({
+  html: '<div style="background:#1a3a5c;color:white;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.4)">🏛</div>',
+  className: '', iconAnchor: [18, 18], popupAnchor: [0, -20]
+});
+L.marker(UNIV, {icon: univIcon})
+  .addTo(map)
+  .bindPopup('<strong>🏛 มหาวิทยาลัยราชภัฏบ้านสมเด็จเจ้าพระยา</strong><br>จุดอ้างอิงสำหรับ ผศ.นราธร สายเส็ง');
+
+const schools = [
+  {
+    name: 'ร.ร.ราชประชาสมาสัย (ม.รัชดาภิเษก)',
+    lat: 13.6370, lng: 100.5990,
+    province: 'สมุทรปราการ',
+    dist: '~16 กม.',
+    level: 'ไกล',
+    color: '#d69e2e',
+    students: [
+      {name:'ธวีชัย สิบรัมย์', stage:'สังเกตการสอน', code:'6821126038', phone:'099-354-7774'},
+      {name:'อติกานต์ หัวแหลม', stage:'สังเกตการสอน', code:'6821126087', phone:'062-925-6914'},
+      {name:'นิธินาถ ปิณฑรัตนวิบูลย์', stage:'ทดลองสอน', code:'6721126012', phone:'065-094-6614'},
+      {name:'ปวรุตม์ ช้างมณี', stage:'เต็มรูป 1', code:'6621126025', phone:'065-760-6438'},
+    ]
+  },
+  {
+    name: 'ร.ร.วัดนางนอง (พิพัฒน์)',
+    lat: 13.7038, lng: 100.4810,
+    province: 'กรุงเทพมหานคร',
+    dist: '~3 กม.',
+    level: 'ใกล้',
+    color: '#e53e3e',
+    students: [
+      {name:'ภัคพร อภัยโส', stage:'สังเกตการสอน', code:'6821126009', phone:'094-243-4312'},
+      {name:'สุชานันท์ มังคละแสน', stage:'สังเกตการสอน', code:'6821126025', phone:'084-215-0961'},
+    ]
+  },
+  {
+    name: 'ร.ร.วัดราชโอรส',
+    lat: 13.7090, lng: 100.4785,
+    province: 'กรุงเทพมหานคร',
+    dist: '~2 กม.',
+    level: 'ใกล้มาก',
+    color: '#e53e3e',
+    students: [
+      {name:'อติวัฒน์ โคตรศรี', stage:'สังเกตการสอน', code:'6821126041', phone:'092-953-9140'},
+      {name:'กิตติยา นาธงชัย', stage:'สังเกตการสอน', code:'6821126047', phone:'098-876-6220'},
+      {name:'พีรพล แก้วลอดหล้า', stage:'ทดลองสอน', code:'6721126003', phone:'080-914-0860'},
+      {name:'วันวิสา สว่างภพ', stage:'เต็มรูป 1', code:'6621126035', phone:'095-392-9667'},
+      {name:'อภัชญา เก็บเงิน', stage:'เต็มรูป 1', code:'6621126084', phone:'098-260-0312'},
+    ]
+  },
+  {
+    name: 'ร.ร.บางมดวิทยา สีสุกหวาดจวนฯ',
+    lat: 13.6680, lng: 100.4948,
+    province: 'กรุงเทพมหานคร',
+    dist: '~7 กม.',
+    level: 'ปานกลาง',
+    color: '#e53e3e',
+    students: [
+      {name:'เนตรดาว ดวงสิม', stage:'สังเกตการสอน', code:'6821126013', phone:'099-093-8669'},
+      {name:'เยาวลักษณ์ ดวงเนตร', stage:'สังเกตการสอน', code:'6821126005', phone:'082-881-1308'},
+      {name:'อัครเดช ห้องคลิ้ง', stage:'ทดลองสอน', code:'6721126008', phone:'081-303-1489'},
+      {name:'กฤติพงษ์ สบายใจ', stage:'ทดลองสอน', code:'6721126072', phone:'063-974-9423'},
+      {name:'ชุณหกาญจน์ จันทร์เขียว', stage:'ทดลองสอน', code:'6721126035', phone:'063-168-2656'},
+      {name:'วัชราภร คำสุขศรี', stage:'เต็มรูป 1', code:'6621126004', phone:'095-780-1973'},
+      {name:'ชลดา พงศาปาน', stage:'เต็มรูป 1', code:'6621126009', phone:'062-063-9700'},
+      {name:'พีรพัฒน์ พรมนัส', stage:'เต็มรูป 1', code:'6621126027', phone:'098-158-7897'},
+    ]
+  },
+  {
+    name: 'ร.ร.วัดอินทาราม',
+    lat: 13.7260, lng: 100.4872,
+    province: 'กรุงเทพมหานคร',
+    dist: '~1 กม.',
+    level: 'ใกล้ที่สุด',
+    color: '#e53e3e',
+    students: [
+      {name:'ศุภสิริ เข็มทอง', stage:'สังเกตการสอน', code:'6821126076', phone:'098-887-9011'},
+      {name:'นูรูซูฮาดา ยะนายาเน็ง', stage:'สังเกตการสอน', code:'6821126091', phone:'098-704-1367'},
+      {name:'อดิศร สุขธรรมรัตน์', stage:'ทดลองสอน', code:'6721126092', phone:'080-603-7252'},
+      {name:'นพดล สำราญทรัพย์', stage:'ทดลองสอน', code:'6721126042', phone:'061-769-3144'},
+      {name:'สุกฤษฏิ์ นวลโสภา', stage:'ทดลองสอน', code:'6721126059', phone:'081-253-5897'},
+      {name:'ปณิธิ แสงจักร์', stage:'เต็มรูป 1', code:'6621126051', phone:'092-567-3754'},
+    ]
+  },
+  {
+    name: 'ร.ร.วัดใหม่ยายนุ้ย',
+    lat: 13.6845, lng: 100.4830,
+    province: 'กรุงเทพมหานคร',
+    dist: '~5 กม.',
+    level: 'ปานกลาง',
+    color: '#e53e3e',
+    students: [
+      {name:'พรพรรณ แสนบุญศรี', stage:'เต็มรูป 1', code:'6621126057', phone:'094-683-2011'},
+      {name:'พีรนันท์ สุคนธ์', stage:'เต็มรูป 1', code:'6621126059', phone:'093-397-2116'},
+    ]
+  },
+];
+
+const stageColors = { 'สังเกตการสอน': '#e53e3e', 'ทดลองสอน': '#dd6b20', 'เต็มรูป 1': '#2b6cb0' };
+
+schools.forEach(s => {
+  const stList = s.students.map(st =>
+    `<tr><td style="padding:3px 6px"><span style="background:${stageColors[st.stage]};color:white;border-radius:8px;padding:1px 7px;font-size:10px;font-weight:700">${st.stage}</span></td><td style="padding:3px 6px;font-size:12px">${st.name}</td><td style="padding:3px 6px;font-size:11px;color:#553c9a">${st.code}</td><td style="padding:3px 6px;font-size:11px;color:#2d6a9f">📞 ${st.phone}</td></tr>`
+  ).join('');
+
+  const icon = L.divIcon({
+    html: `<div style="background:${s.color};color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);font-weight:700">${s.students.length}</div>`,
+    className: '', iconAnchor: [16, 16], popupAnchor: [0, -18]
+  });
+
+  L.marker([s.lat, s.lng], {icon})
+    .addTo(map)
+    .bindPopup(`
+      <div style="font-family:Sarabun,sans-serif;min-width:280px">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px">📍 ${s.name}</div>
+        <div style="font-size:11px;color:#718096;margin-bottom:8px">จ.${s.province} &nbsp;|&nbsp; ระยะทาง ${s.dist} จาก มรภ.บ้านสมเด็จฯ &nbsp;(${s.level})</div>
+        <table style="width:100%;border-collapse:collapse">${stList}</table>
+      </div>
+    `, {maxWidth: 340});
+
+  // Draw line from university
+  const lineColor = s.province === 'สมุทรปราการ' ? '#d69e2e' : '#e53e3e';
+  L.polyline([UNIV, [s.lat, s.lng]], {
+    color: lineColor, weight: 1.5, dashArray: '5,5', opacity: 0.5
+  }).addTo(map);
+});
+
+// Update today display
+const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const now = new Date();
+const buddhistYear = now.getFullYear() + 543;
+document.getElementById('today-display').textContent = `${now.getDate()} ${months[now.getMonth()]} ${buddhistYear}`;
+</script>
+</body>
+</html>
